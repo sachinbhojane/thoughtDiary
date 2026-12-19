@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thought Diary</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--accent:#4f46e5;--accent-soft:#eef2ff;--good:#047857;--good-soft:#ecfdf5;--danger:#b91c1c;--border:#e5e7eb;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.bar{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:12px;flex-wrap:wrap}
+h1{font-size:1.15rem;margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:none;padding:8px 12px;border-radius:999px;cursor:pointer;color:var(--muted);font:inherit;font-size:.95rem}
+nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{max-width:900px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 4px}
+label{display:block;font-weight:600;font-size:.92rem;margin:14px 0 6px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+input[type=range]{padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.btn.danger{background:#fee2e2;color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.support{background:var(--good-soft);border-left:4px solid var(--good);border-radius:10px;padding:12px 14px;margin-top:16px}
+.support p{margin:4px 0}
+.support .q{color:var(--good);font-weight:600}
+.hidden{display:none !important}
+.muted{color:var(--muted);font-size:.9rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar input{flex:1;min-width:160px}
+.toolbar .btn{white-space:nowrap}
+.entry{border-left:4px solid var(--accent);padding:14px 16px}
+.entry p{margin:6px 0;word-wrap:break-word;white-space:pre-wrap}
+.entry-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:600}
+#status{font-size:.9rem;margin-top:10px;color:var(--muted)}
+#status.err{color:var(--danger)}
+footer{max-width:900px;margin:auto;padding:8px 16px 24px;color:var(--muted);font-size:.82rem}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:.92rem;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+@media print{.topbar,.toolbar,.btns,footer,#toast{display:none !important}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="bar">
+    <h1>🧠 Thought Diary</h1>
+    <nav>
+      <button data-view="new" class="active">New entry</button>
+      <button data-view="history">History</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- NEW ENTRY -->
+  <section id="view-new" class="card">
+    <h2>Record a thought</h2>
+    <p class="muted">Write what happened, what went through your mind, and how strongly you felt it.</p>
+
+    <label for="when">Date and time</label>
+    <input type="datetime-local" id="when" required>
+
+    <label for="event">Event <small>What happened? Just the facts.</small></label>
+    <textarea id="event" placeholder="e.g. My manager didn't reply to my message for two hours."></textarea>
+
+    <label for="thought">Negative / automatic thought <small>What went through your mind?</small></label>
+    <textarea id="thought" placeholder="e.g. They must be annoyed with me."></textarea>
+
+    <div class="support" id="support">
+      <p id="feelMsg"></p>
+      <p id="genMsg"></p>
+      <p class="q" id="cbtQ"></p>
+    </div>
+
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label for="feeling">Feeling</label>
+        <select id="feeling"></select>
+      </div>
+      <div>
+        <label for="intensity">Intensity: <span id="intVal">5</span>/10</label>
+        <input type="range" id="intensity" min="0" max="10" value="5">
+      </div>
+    </div>
+
+    <label for="balanced">Balanced / alternative thought <small>(optional, what would be more realistic?)</small></label>
+    <textarea id="balanced" placeholder="e.g. They may be busy. I can check in tomorrow if I still haven't heard."></textarea>
+
+    <div class="btns">
+      <button class="btn" id="saveBtn">Save entry</button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="hidden">
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search entries…">
+      <button class="btn ghost" id="sortBtn">Newest first ↓</button>
+      <button class="btn ghost" id="txtBtn">Export TXT</button>
+      <button class="btn ghost" id="pdfBtn">Export PDF</button>
+    </div>
+    <p class="muted" id="count"></p>
+    <div id="list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="hidden">
+    <div class="card">
+      <h2>Backup & sync (GitHub)</h2>
+      <p class="muted">Entries are saved on this device instantly. When configured, they are also stored as JSON in your GitHub repository so they're available on all your devices.</p>
+
+      <div class="row">
+        <div><label for="owner">GitHub username / org</label><input id="owner" placeholder="your-username"></div>
+        <div><label for="repo">Repository name</label><input id="repo" placeholder="thought-diary"></div>
+      </div>
+      <div class="row">
+        <div><label for="branch">Branch</label><input id="branch" value="main"></div>
+        <div><label for="path">JSON file path</label><input id="path" value="data/thoughts.json"></div>
+      </div>
+      <label for="token">Fine-grained personal access token <small>(Contents: read & write, this repo only)</small></label>
+      <input type="password" id="token" autocomplete="off" placeholder="github_pat_…">
+      <p class="muted">The token is stored only in this browser's local storage. Use this app on your own devices only.</p>
+
+      <div class="btns">
+        <button class="btn" id="saveCfgBtn">Save & sync</button>
+        <button class="btn ghost" id="syncBtn">Sync now</button>
+      </div>
+      <p id="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  This is a self-help journaling aid based on Cognitive Behavioural Therapy techniques. It is not a substitute for professional care.
+  If you are in crisis or having thoughts of harming yourself, contact your local emergency number or a crisis helpline right away.
+</footer>
+
+<div id="toast" class="hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+/* ---------- Constants ---------- */
+const FEELINGS = {
+  Anxious:     "Anxiety tells you what might go wrong. It is a signal to look closer, not a prediction.",
+  Sad:         "Sadness is heavy. Noticing it and writing it down is already a real step.",
+  Angry:       "Anger often protects something that matters to you. Pause before acting on it.",
+  Guilty:      "Guilt shows you care. Ask whether you actually did something wrong, or only feel that you did.",
+  Ashamed:     "Shame says \"I am bad\". The truth is usually more specific and more forgiving than that.",
+  Overwhelmed: "You don't have to solve everything today. One small, manageable step is enough.",
+  Lonely:      "Loneliness is painful, but it is a feeling, not a permanent fact about you.",
+  Other:       "However you feel, you are allowed to feel it. Look at it with curiosity, not judgement."
+};
+const GENERAL = [
+  "Writing this down is a brave thing to do.",
+  "A thought is an idea, not a verdict.",
+  "Be as kind to yourself as you would be to a close friend.",
+  "You don't have to believe every thought you have.",
+  "Noticing a thought is the first step to changing how it affects you."
+];
+const CBT_QUESTIONS = [
+  "What evidence supports this thought? What evidence goes against it?",
+  "What would I tell a close friend if they were in this situation?",
+  "What is the most realistic outcome, not just the worst one?",
+  "Am I mind-reading, catastrophising, or overgeneralising?",
+  "Will this matter in a week? A month?",
+  "What is one thing I know is true about this situation?"
+];
+
+/* ---------- State ---------- */
+const LS_ENTRIES = "thoughtDiary.entries";
+const LS_CFG = "thoughtDiary.config";
+let entries = JSON.parse(localStorage.getItem(LS_ENTRIES) || "[]");
+let config = Object.assign(
+  { owner: "", repo: "", branch: "main", path: "data/thoughts.json", token: "" },
+  JSON.parse(localStorage.getItem(LS_CFG) || "{}")
+);
+let sortDesc = true;
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const fmtDate = s => new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const persist = () => localStorage.setItem(LS_ENTRIES, JSON.stringify(entries));
+const configured = () => !!(config.owner && config.repo && config.token);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add("hidden"), 2500);
+}
+function setStatus(msg, isErr = false) {
+  const s = $("#status");
+  s.textContent = msg;
+  s.classList.toggle("err", isErr);
+}
+
+/* ---------- Views ---------- */
+function showView(name) {
+  ["new", "history", "settings"].forEach(v => $("#view-" + v).classList.toggle("hidden", v !== name));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "history") renderHistory();
+}
+
+/* ---------- Form ---------- */
+function initForm() {
+  $("#feeling").innerHTML = Object.keys(FEELINGS).map(f => `<option>${f}</option>`).join("");
+  $("#when").value = nowLocal();
+  updateSupport();
+  updateCbt();
+}
+function updateSupport() {
+  const f = $("#feeling").value;
+  $("#feelMsg").textContent = FEELINGS[f] || "";
+  $("#genMsg").textContent = pick(GENERAL);
+}
+function updateCbt() {
+  const len = $("#thought").value.trim().length;
+  $("#cbtQ").textContent = len ? CBT_QUESTIONS[Math.floor(len / 60) % CBT_QUESTIONS.length] : "";
+}
+function resetForm() {
+  $("#when").value = nowLocal();
+  ["#event", "#thought", "#balanced"].forEach(s => $(s).value = "");
+  $("#intensity").value = 5;
+  $("#intVal").textContent = 5;
+  updateCbt();
+  updateSupport();
+}
+function saveEntry() {
+  const event = $("#event").value.trim();
+  const thought = $("#thought").value.trim();
+  if (!$("#when").value) return toast("Please pick a date and time.");
+  if (!event || !thought) return toast("Please fill in the event and the thought.");
+
+  const now = new Date().toISOString();
+  entries.push({
+    id: newId(),
+    when: $("#when").value,
+    event,
+    thought,
+    feeling: $("#feeling").value,
+    intensity: Number($("#intensity").value),
+    balanced: $("#balanced").value.trim(),
+    createdAt: now,
+    updatedAt: now,
+    deleted: false
+  });
+  persist();
+  resetForm();
+  toast("Entry saved ✓");
+  if (configured()) sync(); else setStatus("Saved on this device. Configure GitHub in Settings to back it up.");
+}
+
+/* ---------- History ---------- */
+function visibleEntries() {
+  return entries
+    .filter(e => !e.deleted)
+    .sort((a, b) => (new Date(a.when) - new Date(b.when)) * (sortDesc ? -1 : 1));
+}
+function renderHistory() {
+  const q = $("#search").value.trim().toLowerCase();
+  const list = visibleEntries().filter(e =>
+    !q || [e.event, e.thought, e.balanced, e.feeling].join(" ").toLowerCase().includes(q));
+
+  $("#count").textContent = `${list.length} entr${list.length === 1 ? "y" : "ies"}`;
+  $("#sortBtn").textContent = sortDesc ? "Newest first ↓" : "Oldest first ↑";
+  $("#list").innerHTML = list.length ? list.map(e => `
+    <article class="card entry">
+      <div class="entry-top">
+        <strong>${esc(fmtDate(e.when))}</strong>
+        <span class="pill">${esc(e.feeling)} · ${esc(e.intensity)}/10</span>
+      </div>
+      <p><b>Event:</b> ${esc(e.event)}</p>
+      <p><b>Automatic thought:</b> ${esc(e.thought)}</p>
+      ${e.balanced ? `<p><b>Balanced thought:</b> ${esc(e.balanced)}</p>` : ""}
+      <div class="btns"><button class="btn danger" data-del="${esc(e.id)}">Delete</button></div>
+    </article>`).join("") : `<p class="muted">No entries yet.</p>`;
+}
+function deleteEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e || !confirm("Delete this entry?")) return;
+  e.deleted = true;
+  e.updatedAt = new Date().toISOString();
+  persist();
+  renderHistory();
+  if (configured()) sync();
+}
+
+/* ---------- Export ---------- */
+function download(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportTxt() {
+  const text = visibleEntries().map(e => [
+    `Date: ${fmtDate(e.when)}`,
+    `Feeling: ${e.feeling} (intensity ${e.intensity}/10)`,
+    `Event: ${e.event}`,
+    `Automatic thought: ${e.thought}`,
+    e.balanced ? `Balanced thought: ${e.balanced}` : null,
+    "-".repeat(40)
+  ].filter(Boolean).join("\n")).join("\n\n");
+  download("thought-diary.txt", text || "No entries.", "text/plain");
+}
+function exportPdf() {
+  if (!window.jspdf) { toast("PDF library unavailable offline. Using print instead."); window.print(); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const margin = 15, width = 180;
+  let y = 20;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(16);
+  doc.text("Thought Diary", margin, y); y += 10;
+  doc.setFontSize(10);
+
+  for (const e of visibleEntries()) {
+    const blocks = [
+      [`${fmtDate(e.when)}  |  ${e.feeling}  |  intensity ${e.intensity}/10`, "bold"],
+      [`Event: ${e.event}`, "normal"],
+      [`Automatic thought: ${e.thought}`, "normal"]
+    ];
+    if (e.balanced) blocks.push([`Balanced thought: ${e.balanced}`, "normal"]);
+
+    for (const [text, style] of blocks) {
+      const lines = doc.splitTextToSize(text, width);
+      if (y + lines.length * 5 > 280) { doc.addPage(); y = 20; }
+      doc.setFont("helvetica", style);
+      doc.text(lines, margin, y);
+      y += lines.length * 5 + 1;
+    }
+    y += 5;
+  }
+  doc.save("thought-diary.pdf");
+}
+
+/* ---------- GitHub sync ---------- */
+const apiUrl = () => `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${config.path.split("/").map(encodeURIComponent).join("/")}`;
+const ghHeaders = () => ({ Authorization: `Bearer ${config.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const b64encode = str => {
+  let bin = ""; new TextEncoder().encode(str).forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+};
+const b64decode = b64 => {
+  const bin = atob(b64.replace(/\n/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+};
+
+async function pullRemote() {
+  const res = await fetch(`${apiUrl()}?ref=${encodeURIComponent(config.branch)}`, { headers: ghHeaders() });
+  if (res.status === 404) return { entries: [], sha: null };       // file not created yet
+  if (!res.ok) throw new Error(`GitHub read failed (${res.status}). Check token and settings.`);
+  const j = await res.json();
+  const data = JSON.parse(b64decode(j.content) || "{}");
+  return { entries: Array.isArray(data.entries) ? data.entries : [], sha: j.sha };
+}
+async function pushRemote(list, sha) {
+  const body = {
+    message: `Thought diary sync ${new Date().toISOString()}`,
+    content: b64encode(JSON.stringify({ entries: list }, null, 2)),
+    branch: config.branch
+  };
+  if (sha) body.sha = sha;
+  const res = await fetch(apiUrl(), {
+    method: "PUT",
+    headers: { ...ghHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (res.status === 409 || res.status === 422) return false;      // file changed meanwhile: retry
+  if (!res.ok) throw new Error(`GitHub write failed (${res.status}).`);
+  return true;
+}
+// Keep the newest copy of each entry, so edits from either device survive.
+function mergeLists(a, b) {
+  const map = new Map();
+  for (const e of [...a, ...b]) {
+    const cur = map.get(e.id);
+    if (!cur || (e.updatedAt || "") > (cur.updatedAt || "")) map.set(e.id, e);
+  }
+  return [...map.values()];
+}
+async function sync() {
+  if (!configured()) return setStatus("Fill in owner, repository and token first.", true);
+  setStatus("Syncing…");
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const remote = await pullRemote();
+      entries = mergeLists(entries, remote.entries);
+      persist();
+      renderHistory();
+      if (await pushRemote(entries, remote.sha)) {
+        setStatus(`Synced at ${new Date().toLocaleTimeString()} · ${entries.filter(e => !e.deleted).length} entries`);
+        return;
+      }
+    }
+    throw new Error("The file kept changing. Try Sync again.");
+  } catch (err) {
+    setStatus(err.message + " Entries are still saved on this device.", true);
+  }
+}
+
+/* ---------- Settings ---------- */
+function loadSettingsForm() {
+  $("#owner").value = config.owner;
+  $("#repo").value = config.repo;
+  $("#branch").value = config.branch;
+  $("#path").value = config.path;
+  $("#token").value = config.token;
+}
+function saveSettings() {
+  config = {
+    owner: $("#owner").value.trim(),
+    repo: $("#repo").value.trim(),
+    branch: $("#branch").value.trim() || "main",
+    path: $("#path").value.trim() || "data/thoughts.json",
+    token: $("#token").value.trim()
+  };
+  localStorage.setItem(LS_CFG, JSON.stringify(config));
+  sync();
+}
+
+/* ---------- Wiring ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+$("#feeling").addEventListener("change", updateSupport);
+$("#thought").addEventListener("input", updateCbt);
+$("#intensity").addEventListener("input", e => $("#intVal").textContent = e.target.value);
+$("#saveBtn").addEventListener("click", saveEntry);
+$("#search").addEventListener("input", renderHistory);
+$("#sortBtn").addEventListener("click", () => { sortDesc = !sortDesc; renderHistory(); });
+$("#txtBtn").addEventListener("click", exportTxt);
+$("#pdfBtn").addEventListener("click", exportPdf);
+$("#list").addEventListener("click", e => { if (e.target.dataset.del) deleteEntry(e.target.dataset.del); });
+$("#saveCfgBtn").addEventListener("click", saveSettings);
+$("#syncBtn").addEventListener("click", sync);
+
+initForm();
+loadSettingsForm();
+renderHistory();
+if (configured()) sync();
+</script>
+</body>
+</html>
